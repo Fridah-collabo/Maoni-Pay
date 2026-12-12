@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  RESPONDENT
+  ADMIN
+}
+
+enum SurveyStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TEXT
+}
+
+enum PayoutMethod {
+  MPESA
+  AIRTEL
+  PAYPAL
+  AIRTIME
+}
+
+enum PayoutStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+}
+
+model User {
+  id               String            @id @default(cuid())
+  email            String            @unique
+  passwordHash     String
+  fullName         String
+  phoneNumber      String?
+  country          String            @default("KE")
+  role             Role              @default(RESPONDENT)
+  walletBalanceKes Int               @default(0)
+  walletBalanceUsd Decimal           @default(0) @db.Decimal(10, 2)
+  createdAt        DateTime          @default(now())
+  responses        SurveyResponse[]
+  payouts          PayoutRequest[]
+}
+
+model Survey {
+  id               String           @id @default(cuid())
+  title            String
+  description      String
+  rewardKes        Int
+  rewardUsd        Decimal          @db.Decimal(10, 2)
+  estimatedMinutes Int
+  status           SurveyStatus     @default(DRAFT)
+  targetResponses  Int
+  createdAt        DateTime         @default(now())
+  questions        Question[]
+  responses        SurveyResponse[]
+}
+
+model Question {
+  id         String       @id @default(cuid())
+  surveyId   String
+  survey     Survey       @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  text       String
+  type       QuestionType
+  options    Json         @default("[]")
+  orderIndex Int
+
+  @@index([surveyId, orderIndex])
+}
+
+model SurveyResponse {
+  id          String   @id @default(cuid())
+  surveyId    String
+  userId      String
+  survey      Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers     Json
+  completedAt DateTime @default(now())
+
+  @@unique([surveyId, userId])
+}
+
+model PayoutRequest {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountKes      Int          // KES value (equivalent value for PayPal requests)
+  amountUsd      Decimal      @default(0) @db.Decimal(10, 2) // >0 only for PAYPAL
+  method         PayoutMethod
+  accountDetails String
+  status         PayoutStatus @default(PENDING)
+  createdAt      DateTime     @default(now())
+
+  @@index([status, createdAt])
+}
