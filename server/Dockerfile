@@ -3,11 +3,13 @@ WORKDIR /app
 
 COPY package*.json ./
 COPY prisma ./prisma/
-
 RUN npm ci
-RUN npm run build
 
 COPY . .
+RUN npx prisma generate
+RUN npx tsc
+RUN ls -la /app/dist/server.js
 
+ENV PORT=4000
 EXPOSE 4000
-CMD ["npm", "run", "start"]
+CMD ["node", "dist/server.js"]
