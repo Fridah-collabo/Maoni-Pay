@@ -8,8 +8,8 @@ RUN npm ci
 COPY . .
 RUN npx prisma generate
 RUN npx tsc
-RUN ls -la /app/dist/server.js
+RUN test -f /app/dist/src/server.js
 
 ENV PORT=4000
 EXPOSE 4000
-CMD ["node", "dist/server.js"]
+CMD ["node", "/app/dist/src/server.js"]
